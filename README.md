@@ -2,127 +2,43 @@
 
 ### One canvas. Many minds.
 
-**Forma is a collaborative visual workspace designed to bring ideas, creativity, and teamwork into one shared space.**
+Forma is a collaborative whiteboard for sketching ideas, mapping workflows, and drawing diagrams together. Teams organize boards into workspaces, invite collaborators, and see edits and cursors move in real time.
 
-Forma aims to make brainstorming and visual collaboration easier by providing teams with an interactive environment where they can sketch, draw, create diagrams, organize thoughts, and work together.
+## Working together
 
-Inspired by [Excalidraw](https://excalidraw.com/), Forma brings the concept of a visual whiteboard into a structured collaborative workspace. The goal is to give teams a common place to communicate ideas, explore concepts, and develop their thoughts visually.
+1. **Create a workspace.** Group related boards by project or team. Open a recent board from the dashboard or start a new one.
+2. **Sketch on a board.** Use the [Excalidraw](https://excalidraw.com/) editor to draw freehand, add text, and connect shapes into diagrams. Saved boards can be reopened.
+3. **Invite collaborators.** Give each person editor or viewer access. Manage roles, remove collaborators, or cancel pending invitations.
+4. **Work live.** See who is on the board and follow their cursors. Editors can change the canvas while viewers follow along.
 
-Whether it is brainstorming a product, designing system architecture, mapping workflows, or organizing project ideas, Forma is designed to make the creative process more connected and intuitive.
+## How it works
 
----
+The React client uses the Express API for account sessions, workspace and board management, sharing, and canvas storage. Socket.IO carries live updates between people on the same board.
 
-## About Forma
+| API route | Responsibility |
+| --- | --- |
+| `/api/auth` | Registration, login, session restoration, and logout |
+| `/api/workspaces` | Create, list, rename, and delete workspaces and list or create their boards |
+| `/api/boards` | Manage boards, recent activity, collaborators, and invitations |
+| `/api/boards/:id/canvas` | Load and save the canvas with GET and PUT |
 
-Teams often use separate applications for brainstorming, diagramming, planning, and collaboration. Switching between these tools can make it difficult to maintain context and keep ideas organized.
+### Real-time collaboration
 
-Forma is designed to bring these activities together through three fundamental concepts:
+When a client sends `join-board`, the server checks access before adding the connection to the board's Socket.IO room. Participants receive presence updates as people join, leave, or disconnect.
 
-- **Workspaces** — Dedicated environments for organizing projects and managing collaboration.
-- **Boards** — Individual visual spaces within workspaces for different ideas and activities.
-- **Canvas** — An interactive drawing environment where users can sketch, diagram, and visually organize their thoughts.
+- **Cursors** — The server relays `cursor-move` events to other participants as `cursor-update`.
+- **Edits** — The server broadcasts an editor's `canvas-change` to other participants as `canvas-update`. It rejects canvas changes from viewers.
+- **Persistence** — The canvas API stores board content in PostgreSQL through Prisma so it remains available after the live session ends.
 
-Together, these concepts form the foundation of Forma: an organized workspace with a flexible visual canvas at its center.
+## Repository guide
 
-## Core Features
-
-### 1. Authentication & Account Management
-
-Forma provides user authentication to establish individual identities and secure access to the application.
-
-The authentication system includes:
-
-- User registration and login.
-- Secure password hashing using bcrypt.
-- JWT-based authentication.
-- HttpOnly cookie-based session management.
-- Session restoration after page refreshes.
-- Protected frontend routes.
-- Server-side authentication middleware.
-- Request validation using Zod.
-
-Authentication also provides the foundation for future workspace membership and resource-level permissions.
-
-### 2. Workspaces
-
-Workspaces are intended to provide an organized environment for projects and collaborative activities.
-
-Each workspace can serve as a central location for related boards and team members.
-
-Planned capabilities include:
-
-- Creating and managing workspaces.
-- Organizing boards within workspaces.
-- Managing workspace members.
-- Collaborating within dedicated project environments.
-- Managing access to workspace resources.
-
-### 3. Boards
-
-Boards represent individual spaces for working on specific ideas, diagrams, or projects.
-
-A workspace can contain multiple boards, allowing teams to organize different activities without losing the overall project structure.
-
-Planned capabilities include:
-
-- Creating and managing boards.
-- Viewing and accessing existing boards.
-- Renaming and deleting boards.
-- Organizing boards within workspaces.
-- Sharing boards with collaborators.
-
-### 4. Interactive Canvas
-
-The canvas is the central creative environment of Forma.
-
-The planned editor will use the Excalidraw React ecosystem to provide an intuitive visual drawing experience.
-
-Planned capabilities include:
-
-- Freehand drawing.
-- Shapes and geometric elements.
-- Text and annotations.
-- Connectors and arrows.
-- Diagrams and flowcharts.
-- Moving, resizing, and arranging elements.
-- Saving and reopening canvas documents.
-- Persistent board content.
-
-The objective is to provide a flexible environment where users can express ideas visually without requiring specialized design software.
-
-### 5. Real-Time Collaboration
-
-Collaboration is a central part of Forma.
-
-The application is designed to allow multiple users to work within the same board and see relevant changes as they happen.
-
-Planned capabilities include:
-
-- Shared collaborative board sessions.
-- Live collaborator presence.
-- Real-time cursor movement.
-- Synchronized canvas updates.
-- Joining and leaving collaborative sessions.
-- Connection and reconnection handling.
-- Permission-aware collaborative access.
-
-Socket.IO is planned as the real-time communication layer between connected clients and the backend.
-
-### 6. Sharing & Access Management
-
-Forma is designed to make collaboration easier by allowing users to share their workspaces and boards with others.
-
-Planned capabilities include:
-
-- Inviting collaborators.
-- Managing board access.
-- Workspace membership.
-- Controlled access to shared resources.
-- Authorization based on user permissions.
-
-The application is designed around the principle that users should only access resources they are authorized to view or modify.
-
----
+| Path | Contents |
+| --- | --- |
+| [frontend/src/features](frontend/src/features) | Authentication screens, dashboard, and board view |
+| [frontend/src/App.jsx](frontend/src/App.jsx) | Client routes and session restoration |
+| [backend/src/routes](backend/src/routes) | Express routes for accounts, workspaces, and boards |
+| [backend/src/socket.js](backend/src/socket.js) | Board rooms, presence, cursors, and canvas events |
+| [backend/prisma/schema.prisma](backend/prisma/schema.prisma) | Users, workspaces, boards, collaborators, and invitations |
 
 ## Technology Stack
 
@@ -163,172 +79,12 @@ Forma follows a JavaScript-based full-stack architecture.
 | CORS            | Cross-origin request configuration          |
 | dotenv          | Environment configuration                   |
 
-### Planned Integrations
+### Canvas and collaboration
 
-| Technology       | Intended purpose                  |
-| ---------------- | --------------------------------- |
-| Excalidraw React | Interactive canvas editor         |
-| Socket.IO        | Real-time collaboration           |
-| TanStack Query   | Potential server-state management |
-| Lucide React     | Application iconography           |
-| shadcn/ui        | Potential reusable UI components  |
-
----
-
-## System Architecture
-
-Forma follows a client-server architecture with separate frontend and backend applications.
-
-### High-Level Architecture
-
-```text
-                    FORMA APPLICATION
-                           |
-              +------------+------------+
-              |                         |
-          FRONTEND                    BACKEND
-              |                         |
-        React + Vite              Node.js + Express
-              |                         |
-        React Router                REST APIs
-              |                         |
-          Zustand                  Middleware
-              |                         |
-           Axios  ----------------> Controllers
-                                        |
-                                      Zod
-                                        |
-                                      Prisma
-                                        |
-                                   PostgreSQL
-
-
-             PLANNED REAL-TIME LAYER
-                         |
-                     Socket.IO
-                         |
-                Collaborative Rooms
-                         |
-                 Connected Clients
-```
-
-### Frontend Architecture
-
-The frontend is responsible for presenting the application and managing user interactions.
-
-Its responsibilities include:
-
-- Rendering application pages and components.
-- Managing client-side navigation.
-- Handling authentication forms.
-- Maintaining application state.
-- Communicating with backend APIs.
-- Displaying loading, error, and success states.
-- Managing authenticated user sessions.
-
-The frontend uses a feature-oriented structure to keep related functionality organized and maintainable.
-
-### Backend Architecture
-
-The backend handles business logic, authentication, validation, and data operations.
-
-Its responsibilities include:
-
-- Exposing REST API endpoints.
-- Processing incoming requests.
-- Validating request data.
-- Managing user authentication.
-- Enforcing authorization.
-- Executing application logic.
-- Interacting with PostgreSQL through Prisma.
-
-The backend separates routes, controllers, middleware, validation, and configuration to keep application responsibilities modular.
-
-### Database Architecture
-
-Forma uses PostgreSQL as its relational database and Prisma as its ORM.
-
-The current database schema defines the `User` entity, which stores:
-
-- Unique user identifier.
-- User name.
-- Email address.
-- Hashed password.
-- Account creation timestamp.
-- Account update timestamp.
-
-The planned data model will expand to support workspaces, memberships, boards, canvas documents, and invitations as those features are developed.
-
-### Real-Time Architecture
-
-The planned real-time layer will use Socket.IO to support communication between multiple clients working on shared boards.
-
-The backend will be responsible for managing collaborative rooms, validating access, and distributing relevant events to authorized participants.
-
----
-
-## Repository Structure
-
-Forma maintains separate frontend and backend applications.
-
-```text
-Forma/
-│
-├── frontend/
-│   └── src/
-│       ├── features/
-│       │   ├── auth/
-│       │   │   ├── AuthLayout.jsx
-│       │   │   ├── Login.jsx
-│       │   │   ├── Signup.jsx
-│       │   │   ├── PublicRoute.jsx
-│       │   │   └── ProtectedRoute.jsx
-│       │   │
-│       │   └── home/
-│       │       └── Home.jsx
-│       │
-│       ├── services/
-│       │   ├── api.js
-│       │   └── AuthService.js
-│       │
-│       ├── stores/
-│       │   └── authStore.js
-│       │
-│       ├── App.jsx
-│       ├── main.jsx
-│       └── index.css
-│
-├── backend/
-│   ├── prisma/
-│   │   ├── migrations/
-│   │   └── schema.prisma
-│   │
-│   ├── src/
-│   │   ├── config/
-│   │   │   └── prisma.js
-│   │   │
-│   │   ├── controllers/
-│   │   │   └── authController.js
-│   │   │
-│   │   ├── middleware/
-│   │   │   └── requireAuth.js
-│   │   │
-│   │   ├── routes/
-│   │   │   └── authRoutes.js
-│   │   │
-│   │   ├── validators/
-│   │   │   └── authSchemas.js
-│   │   │
-│   │   ├── app.js
-│   │   └── server.js
-│   │
-│   ├── prisma7.config.ts
-│   └── package.json
-│
-└── README.md
-```
-
-The structure is organized around application features and responsibilities, allowing the frontend and backend to evolve independently while maintaining clear integration points.
+| Technology | Purpose |
+| --- | --- |
+| Excalidraw React | Interactive drawing and diagramming |
+| Socket.IO | Board rooms, presence, cursor movement, and canvas updates |
 
 ---
 
@@ -441,17 +197,3 @@ The design direction focuses on:
 - **Reliability** — Preserve user work and provide predictable interactions.
 
 The visual identity uses a monochromatic foundation with subtle coral accents, restrained styling, clean typography, and an uncluttered layout.
-
----
-
-## Vision
-
-Forma aims to bring the visual thinking process into one collaborative environment.
-
-From creating a workspace to sketching an idea, developing a diagram, and collaborating with teammates, the goal is to keep the entire creative process connected.
-
-Forma is not simply intended to be another drawing tool. It is designed to become a shared environment where teams can think visually, communicate clearly, organize their work, and turn ideas into something meaningful.
-
----
-
-**Forma**
